@@ -232,6 +232,6 @@ export function caption(state, lang) {
   if (area) o.push(`▪️ ${w.area}: ${area}`); if (tile) o.push(`▪️ ${w.tile}: ${tile}`); if (job.days) o.push(`▪️ ${w.days}: ${w.d(job.days)}`); hard.forEach(h => o.push('▪️ ' + h));
   if (o.at(-1) !== '') o.push('');
   const who = [me.name, me.firm].filter(Boolean).join(', '); if (me.phone) o.push(`📞 ${w.call}: ${[who, me.phone].filter(Boolean).join(' ')}`, ''); else if (who) o.push(who, '');
-  const h = ['#tilework', '#tilekarigar', lang === 'hi' ? '#टाइलकारीगर' : '#beforeandafter', job.room && `#${ROOMS[job.room].en.replace(/\s/g, '')}tiles`, city && '#' + cityIn(city, 'en').replace(/[^\p{L}\p{M}\p{N}]/gu, '')]; o.push(h.filter(Boolean).join(' '));
+  const h = ['#tilework', '#tilekarigar', lang === 'hi' ? '#टाइलकारीगर' : '#beforeandafter', ROOMS[job.room] && `#${ROOMS[job.room].en.replace(/\s/g, '')}tiles`, city && '#' + cityIn(city, 'en').replace(/[^\p{L}\p{M}\p{N}]/gu, '')]; o.push(h.filter(Boolean).join(' '));
   return o.join('\n');
 }
