@@ -1,5 +1,6 @@
 // Reel engine: photos + facts -> beat-cut timeline -> frames -> MP4. Everything runs on the device.
 import { ROOMS, TILES, HARD, cityIn } from './parse.js';
+import { headsAt } from './media.js';
 import { mix, SR, STYLES } from './music.js';
 
 export const W = 1080, H = 1920, FPS = 30;
@@ -21,9 +22,9 @@ export const hardText = (job, lang) => job.hard.map(h => label(HARD, h, lang)).f
 export function hooks(job, lang) {
   const r = label(ROOMS, job.room, lang) || { hi: 'काम', hl: 'kaam', en: 'job' }[lang], d = job.days, f = ROOMS[job.room]?.g === 'f';
   return ({
-    hi: ['आख़िरी टाइल तक देखना', d && `${d} दिन में ${f ? 'नई' : 'नया'} ${r}`, job.room && `ये ${r} पहचानोगे?`, `पहले और अब, फ़र्क देखो`],
-    hl: ['Aakhri tile tak dekhna', d && `${d} din mein ${f ? 'nayi' : 'naya'} ${r}`, job.room && `Ye ${r} pehchanoge?`, 'Pehle aur ab, fark dekho'],
-    en: ['Wait for the last tile', d && `New ${r} in ${d} day${d == 1 ? '' : 's'}`, job.room && `Same ${r}. Really.`, 'Before and after, see it']
+    hi: ['आख़िरी टाइल तक देखना', d && (job.room ? `${d} दिन में ${f ? 'नई' : 'नया'} ${r}` : `${d} दिन में काम पूरा`), job.room && `ये ${r} पहचानोगे?`, `पहले और अब, फ़र्क देखो`],
+    hl: ['Aakhri tile tak dekhna', d && (job.room ? `${d} din mein ${f ? 'nayi' : 'naya'} ${r}` : `${d} din mein kaam poora`), job.room && `Ye ${r} pehchanoge?`, 'Pehle aur ab, fark dekho'],
+    en: ['Wait for the last tile', d && (job.room ? `New ${r} in ${d} day${d == 1 ? '' : 's'}` : `Done in ${d} day${d == 1 ? '' : 's'}`), job.room && `Same ${r}. Really.`, 'Before and after, see it']
   })[lang].filter(Boolean);
 }
 
@@ -49,30 +50,31 @@ export function bake(p, enhance) {
       const im = x.getImageData(0, 0, c.width, c.height), a = im.data; for (let i = 0; i < a.length; i += 4) { a[i] = lut[a[i]]; a[i + 1] = lut[a[i + 1]]; a[i + 2] = lut[a[i + 2]]; } x.putImageData(im, 0, 0);
     }
   }
-  const S = Math.min(b.width, b.height);
-  for (const q of p.blurs) { // averaged down to 5x5 blocks, so nothing readable is left to recover
-    const r = q.r * S, cx = q.x * b.width, cy = q.y * b.height; let s = mk(Math.max(5, r | 0), Math.max(5, r | 0)); s.getContext('2d').drawImage(b, cx - r, cy - r, 2 * r, 2 * r, 0, 0, s.width, s.height);
+  hide(c, p.blurs); p.out = p.still = c; return p;
+}
+/** Average each spot down to a few blocks, so nothing readable is left to recover. */
+export function hide(c, spots) {
+  const x = c.getContext('2d'), S = Math.min(c.width, c.height);
+  for (const q of spots) {
+    const r = q.r * S, cx = q.x * c.width, cy = q.y * c.height; let s = mk(Math.max(5, r | 0), Math.max(5, r | 0)); s.getContext('2d').drawImage(c, cx - r, cy - r, 2 * r, 2 * r, 0, 0, s.width, s.height);
     while (s.width > 10) { const t = mk(s.width >> 1, s.height >> 1), tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(s, 0, 0, t.width, t.height); s = t; }
     x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.fillStyle = '#888'; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); x.imageSmoothingQuality = 'high'; x.drawImage(s, cx - r, cy - r, 2 * r, 2 * r); x.restore();
   }
-  p.out = c; return p;
 }
 
 /* ---------- timeline ---------- */
+let bare = null; // plain cement, for a job with no old photo
+function cement() { if (bare) return bare; const n = mk(54, 96), nx = n.getContext('2d'), im = nx.createImageData(54, 96); for (let i = 0; i < im.data.length; i += 4) { const v = 118 + Math.random() * 34; im.data.set([v, v * .97, v * .92, 255], i); } nx.putImageData(im, 0, 0); const c = mk(540, 960), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(n, 0, 0, 540, 960); x.globalAlpha = .5; x.drawImage(n, -200, -300, 1400, 2400); return bare = { out: c, still: c, role: 'blank', focus: .5 }; }
 export function plan(state) {
   const { photos, job, opts, voice } = state, beat = 60 / (STYLES[opts.music]?.bpm || 100), sc = [];
-  const by = r => photos.filter(p => p.role === r); let B = by('before'), K = by('work'), A = by('after');
-  if (!A.length && photos.length) { A = [photos.at(-1)]; B = B.filter(p => p !== A[0]); K = K.filter(p => p !== A[0]); }
-  const last = A.at(-1), first = B[0], add = (k, b, x) => sc.push({ k, b, ...x });
-  const open = first || K[0] || last;
+  const B = photos.filter(p => p.role === 'before'), A = photos.filter(p => p.role === 'after'), last = A.at(-1), add = (k, b, x) => sc.push({ k, b, ...x }), hard = hardText(job, opts.lang);
   if (!last) return null;
-  add('hook', 4, { p: open, tag: first ? 'before' : K[0] ? 'work' : null });
-  B.slice(1).forEach(p => add('shot', 3, { p, tag: 'before' }));
-  K.filter(p => p !== open || first).forEach((p, i) => add('shot', 3, { p, tag: 'work', hard: hardText(job, opts.lang)[i] }));
-  const prev = sc.at(-1).p; if (prev !== A[0]) add('lay', 7, { from: prev, p: A[0] }); else add('shot', 5, { p: A[0], tag: 'after', spec: true });
-  A.slice(1).forEach(p => add('shot', 4, { p, tag: 'after', spec: true }));
-  if (first) add('slide', 5, { a: first, p: A[0] });
-  if (state.me.name || state.me.firm || state.me.phone) add('card', 6, { p: last }); // no details, no empty card
+  add('hook', 4, { p: B[0] || cement(), tag: B.length ? 'before' : null });
+  B.slice(1).forEach(p => add('shot', p.clip ? 4 : 3, { p, tag: 'before', hard: hard.shift() }));
+  add('lay', 7, { from: sc.at(-1).p, p: A[0] });
+  A.slice(1).forEach((p, i) => add('shot', 4, { p, tag: 'after', spec: !i, hard: i ? hard.shift() : null }));
+  if (B.length) add('slide', 5, { a: B.at(-1), p: A[0] });
+  if (state.me.name || state.me.firm || state.me.phone) add('card', 6, { p: A[0] }); // no details, no empty card
   const total = () => sc.reduce((a, s) => a + s.b, 0), vsec = voice ? voice.length / SR + 1.2 : 0;
   const lo = Math.ceil(Math.max(15, Math.min(vsec, 40)) / beat), hi = Math.max(lo, Math.floor(20 / beat));
   for (let i = 0; total() < lo; i++) sc[i % sc.length].b++;
@@ -87,10 +89,10 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), out3 = t => 1 - 
 const back = t => { t = clamp(t) - 1; return 1 + 2.2 * t ** 3 + 1.2 * t * t; };
 const DISP = '"Khand","Mukta","Noto Sans Devanagari",sans-serif', BODY = '"Mukta","Noto Sans Devanagari",sans-serif';
 
-function cover(x, p, q, zoom = 1, dx = 0, dy = 0) { // wide photos pan across; tall ones drift in
-  const c = p.out, ar = c.width / c.height, wide = ar > .8, s = Math.max(W / c.width, H / c.height) * zoom, w = c.width * s, h = c.height * s, room = w - W;
-  const pan = wide ? (io(q) - .5) * Math.min(room, W * .55) : 0;
-  x.drawImage(c, -room / 2 - pan + dx, -(h - H) / 2 + dy, w, h);
+function cover(x, p, q, zoom = 1) { // wide pictures are framed on their busiest part and drift across it
+  const c = p.out, s = Math.max(W / c.width, H / c.height) * zoom, w = c.width * s, h = c.height * s, room = w - W, wide = c.width / c.height > .8;
+  const pan = wide ? (io(q) - .5) * Math.min(room, W * (p.clip ? .12 : .3)) : 0, at = clamp((p.focus ?? .5) * w - W / 2 + pan, 0, room);
+  x.drawImage(c, -at, -(h - H) / 2, w, h);
 }
 const font = (x, s, f = DISP, w = 700) => x.font = `${w} ${s}px ${f}`;
 function wrap(x, text, max) { const out = []; let l = ''; for (const w of text.split(' ')) { const n = l ? l + ' ' + w : w; if (l && x.measureText(n).width > max) { out.push(l); l = w; } else l = n; } if (l) out.push(l); return out; }
@@ -161,7 +163,7 @@ export function draw(x, state, tl, time) {
         x.drawImage(img, (c * tw + g) * m, (y + g) * m, (tw - 2 * g) * m, (th - 2 * g) * m, -tw / 2 + g, -th / 2 + g, tw - 2 * g, th - 2 * g);
         x.fillStyle = 'rgba(255,255,255,.3)'; x.fillRect(-tw / 2 + g, -th / 2 + g, tw - 2 * g, 3); x.restore();
       }
-      if (s.from.role !== 'after') tag(x, state, s.from.role, 9, T);
+      if (s.from.role === 'before') tag(x, state, s.from.role, 9, T);
     } else {
       const u = t - laid; cover(x, s.p, 0, 1 + .06 * io(u / (s.d - laid)) + .05 * Math.exp(-u * 7) - .0);
       const g = 5 * (1 - out3(u / .35)); if (g > .2) { x.fillStyle = '#d9d6cf'; for (let c = 1; c < cols; c++) x.fillRect(c * tw - g, 0, 2 * g, H); for (let r = 1; r < rows; r++) x.fillRect(0, r * th - g, W, 2 * g); }
@@ -195,25 +197,29 @@ export async function fonts(state) {
 export const soundtrack = (state, tl) => mix(state.opts.music, tl, state.voice);
 
 /* ---------- export ---------- */
-export async function exportMp4(state, { onProgress = () => {}, signal } = {}) {
+export async function exportMp4(state, { onProgress = () => {}, signal, canvas } = {}) {
   if (typeof VideoEncoder === 'undefined') throw new Error('no-encoder');
   const M = await import('./vendor/mediabunny.js'); await fonts(state);
   const tl = plan(state), sizes = (navigator.deviceMemory || 8) <= 3 ? [[720, 5e6]] : [[1080, 9e6], [720, 5e6]]; let pick;
   for (const [w, br] of sizes) if (await M.canEncodeVideo('avc', { width: w, height: w * 16 / 9, bitrate: br })) { pick = [w, br]; break; }
   if (!pick) throw new Error('no-encoder');
   if (!(await M.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: SR, bitrate: 128e3 }))) (await import('./vendor/aac.js')).registerAacEncoder();
-  const cv = mk(pick[0], pick[0] * 16 / 9), x = cv.getContext('2d', { alpha: false });
+  const cv = canvas || mk(1, 1); cv.width = pick[0]; cv.height = pick[0] * 16 / 9; const x = cv.getContext('2d', { alpha: false });
   const target = new M.BufferTarget(), out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target });
   const v = new M.CanvasSource(cv, { codec: 'avc', bitrate: Math.min(pick[1], Math.round(14.2e6 * 8 / tl.dur - 128e3)), keyFrameInterval: 2 }) /* keeps the file under 15 MB */, a = new M.AudioBufferSource({ codec: 'aac', bitrate: 128e3 });
   out.addVideoTrack(v, { frameRate: FPS }); out.addAudioTrack(a); await out.start();
   const [L, R] = soundtrack(state, tl), ab = new AudioBuffer({ length: L.length, numberOfChannels: 2, sampleRate: SR }); ab.copyToChannel(L, 0); ab.copyToChannel(R, 1);
   await a.add(ab); a.close();
-  const n = Math.round(tl.dur * FPS); let tick = performance.now();
+  const n = Math.round(tl.dur * FPS); let tick = performance.now(), sc = null, run = null; state.photos.forEach(p => p.out = p.still);
   for (let i = 0; i < n; i++) {
-    if (signal?.aborted) { await out.cancel(); throw new Error('stopped'); }
+    if (signal?.aborted) { run?.end(); await out.cancel(); throw new Error('stopped'); }
+    const s = tl.scenes.findLast(s => s.t <= i / FPS + 1e-6);
+    if (s !== sc) { run?.end(); if (sc) sc.p.out = sc.p.still; sc = s; run = s.p.clip && ['hook', 'shot', 'lay'].includes(s.k) ? s.p.clip.player(s.p.start, pick[0] > 720 ? 1080 : 720) : null; }
+    if (run) { const t = i / FPS - (s.k === 'lay' ? tl.lay.end : s.t); if (t >= 0) { let f = await run.at(Math.min(t, s.p.len - .05)).catch(() => null); if (f) { const h = state.hideFaces === false ? [] : headsAt(s.p, t); if (h.length) { const o = mk(f.width, f.height); o.getContext('2d').drawImage(f, 0, 0); hide(o, h); f = o; } s.p.out = f; } } }
     draw(x, state, tl, i / FPS); await v.add(i / FPS, 1 / FPS);
     if (performance.now() - tick > 60) { onProgress(i / n); await new Promise(r => setTimeout(r)); tick = performance.now(); }
   }
+  run?.end(); if (sc) sc.p.out = sc.p.still;
   v.close(); await out.finalize(); onProgress(1);
   return { blob: new Blob([target.buffer], { type: 'video/mp4' }), dur: tl.dur, width: pick[0] };
 }
