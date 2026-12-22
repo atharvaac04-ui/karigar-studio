@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karigar Studio</title>
+<meta name="claude:search" content="Karigar Studio: a phone tool that turns a tile contractor's site photos and spoken Hindi into a ready-to-post vertical before-and-after reel with music, a caption and a contact card. Site-to-reel video maker with a field log, cobalt blue and yellow, Hindi and English.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--blue:light-dark(#1539cf,#1a3fd6);--deep:light-dark(#0d2590,#0b1d6e);--hot:#ffd21a;--hotink:#10195a;--bg:light-dark(#ffffff,#0f1222);--ink:light-dark(#14161c,#f1f2f8);--soft:light-dark(#5a5f70,#a9aec4);--tile:light-dark(#eef0f6,#1b1f35);--line:light-dark(#d5d9e6,#30365a);--link:light-dark(#1539cf,#9db2ff);--bad:light-dark(#b3261e,#ff9d93)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Mukta,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Khand,Mukta,sans-serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:34px}p{margin:0;text-wrap:pretty}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px;box-shadow:0 0 0 2px var(--hotink)}
+.btn{min-height:48px;padding:8px 20px;background:var(--tile);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;color:inherit}
+.btn:active{transform:translateY(1px)}.btn.hot{background:var(--hot);color:var(--hotink)}.btn.blue{background:var(--blue);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.note{font-size:15px;color:var(--soft)}.bad{color:var(--bad)}[hidden]{display:none!important}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff;padding:14px 20px;display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap}
+header b{font:700 26px/1 Khand,sans-serif;margin-right:auto}
+header a,header button{color:#fff;min-height:44px;display:inline-flex;align-items:center;font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:0 4px}
+#studio>*{max-width:100%}#studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);max-width:1240px;margin:0 auto;gap:0 48px;padding:0 20px}
+.field{background:var(--blue);box-shadow:0 0 0 100vmax var(--blue);clip-path:inset(0 -100vmax)}
+.hero{color:#fff;padding:26px 0 44px;align-self:start}
+.hero h1{font-size:clamp(40px,6.4vw,76px);line-height:.98}
+.hero p{font-size:19px;max-width:30em;margin:14px 0 24px}
+.hero .note{color:#dbe3ff;margin:14px 0 0;font-size:15px}
+.hero .btn{font-size:20px;min-height:58px;padding:10px 26px}
+.stage{grid-column:2;grid-row:1/span 3;padding:14px 0 40px;align-self:start;position:sticky;top:0;z-index:1}
+.phone{position:relative;background:#000;aspect-ratio:9/16;max-height:calc(100vh - 150px);margin:0 auto;box-shadow:0 0 0 8px var(--deep)}
+.phone canvas{width:100%;height:100%;display:block}
+.phone button{position:absolute;inset:0;width:100%;display:grid;place-items:center}
+.phone button span{width:76px;height:76px;background:var(--hot);color:var(--hotink);display:grid;place-items:center}
+.phone.on button span{opacity:0}
+.bar{display:flex;gap:12px;align-items:center;max-width:380px;margin:16px auto 0}
+.bar input{flex:1;accent-color:var(--hot);height:44px}.bar output{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px}
+.stage .note{text-align:center}
+.over{color:#fff}
+@media(max-width:760px){#studio{grid-template-columns:minmax(0,1fr)}.stage{grid-column:1;grid-row:auto;position:static;padding:0 0 28px}.phone{max-height:none;width:min(64vw,300px)}.hero{padding:14px 0 22px}.hero p{margin:10px 0 16px;font-size:17px}.hero .note{display:none}}
+</style>
+<header><b>Karigar Studio</b><a href="#field" id="fieldLink" data-i="fieldLink">फ़ील्ड लॉग</a><button id="lang" type="button">English</button></header>
+<main id="studio">
+<div class="hero field"><h1 data-i="h1">साइट की फ़ोटो दो, रील लो</h1><p data-i="sub">3 से 6 फ़ोटो डालिए और काम के बारे में बोलिए। गाने के साथ पहले-और-अब वाली रील यहीं फ़ोन पर बन जाएगी।</p><label class="btn hot" for="pick"><svg class="i"><path d="M4 7h4l2-3h4l2 3h4v13H4zM12 10a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2"/></svg><span data-i="pick">फ़ोटो चुनें</span></label><p class="note" data-i="private">फ़ोटो और वीडियो आपके फ़ोन से बाहर नहीं जाते।</p></div>
+<div class="stage"><div class="phone" id="phone"><canvas id="cv" width="540" height="960" role="img" aria-label="Reel preview"></canvas><button type="button" id="play" aria-label="Play with sound"><span><svg class="i" style="width:34px;height:34px;fill:currentColor"><path transform="scale(1.5)" d="M7 4l12 7-12 7z"/></svg></span></button></div>
+<div class="bar"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><output id="clock">0:00</output></div><p class="note" id="sampleNote" data-i="sampleNote">नमूना: ये फ़ोटो कंप्यूटर से बनी हैं, असली साइट की नहीं।</p></div>
+<style>
+.steps{padding:36px 0 60px;display:grid;gap:44px}
+.steps section{display:grid;gap:16px}
+.steps section>p{max-width:36em}
+#shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:6px}
+.shot{background:var(--tile);display:flex;flex-direction:column}
+.shot .im{position:relative;aspect-ratio:3/4;width:100%;padding:0;display:block;overflow:hidden}
+.shot canvas{width:100%;height:100%;object-fit:cover;display:block}
+.shot .im span{position:absolute;right:0;bottom:0;background:var(--hot);color:var(--hotink);padding:3px 9px;font-size:14px;font-weight:700}
+.shot select{border:0;min-height:44px;padding:0 8px;font-weight:700;background:var(--blue);color:#fff;font-size:16px;border-radius:0}
+.shot select option{background:var(--bg);color:var(--ink)}
+.shot div{display:flex}.shot div button{flex:1;min-height:44px;display:grid;place-items:center}
+.addshot{border:2px dashed var(--line);display:grid;place-items:center;text-align:center;min-height:180px;cursor:pointer;font-weight:700;padding:10px;color:var(--link)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+textarea,.in{width:100%;background:var(--bg);border:2px solid var(--line);border-radius:0;padding:10px 12px;min-height:48px}
+textarea{min-height:112px;resize:vertical;line-height:1.5}
+textarea:focus,.in:focus{border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid label,.lab{font-weight:600;font-size:15px;display:grid;gap:3px;align-content:start}.wide{grid-column:1/-1}
+.split{display:grid;grid-template-columns:1fr 108px;gap:4px}
+.miss .in{border-style:dashed}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:44px;padding:6px 14px;background:var(--tile);font-weight:600;text-align:left}
+.chips [aria-pressed=true]{background:var(--blue);color:#fff}
+.chips i{display:inline-block;width:18px;height:18px;margin-right:9px;vertical-align:-3px;outline:2px solid #fff}
+#mic.rec{background:#c4231a;color:#fff}
+.voice{background:var(--tile);padding:14px 16px;display:grid;gap:10px}
+.voice audio{width:100%;height:44px}
+label.tick{display:flex;gap:10px;align-items:flex-start;font-weight:600;min-height:32px}label.tick input{width:22px;height:22px;accent-color:var(--blue);flex:none;margin:2px 0 0}
+</style>
+<div class="steps">
+<input id="pick" type="file" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px">
+<section id="s1"><h2 data-i="t1">फ़ोटो सजाइए</h2><p data-i="p1">हर फ़ोटो पर चुनिए कि वह पहले की है, काम के बीच की है या पूरे काम की। चेहरा या मकान नंबर हो तो फ़ोटो दबाकर धुंधला कर दीजिए।</p><div id="shots"></div><p class="note bad" id="shotErr" role="status"></p><label class="tick"><input type="checkbox" id="enhance" checked><span data-i="enhance">सब फ़ोटो की रोशनी ठीक करें</span></label></section>
+<section id="s2"><h2 data-i="t2">काम के बारे में बोलिए</h2><p data-i="p2">कमरा, टाइल, साइज़, एरिया, शहर, कितने दिन लगे और मुश्किल क्या थी। जो नहीं बोलेंगे, वह रील में नहीं आएगा।</p><p class="note" data-i="micPriv">“बोलिए” दबाने पर आवाज़ को लिखने के लिए इंटरनेट की सेवा इस्तेमाल होती है।</p>
+<div class="row"><button class="btn blue" id="mic" type="button"><svg class="i"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micT">बोलिए</span></button><span class="note" id="micN" role="status"></span></div>
+<textarea id="say" data-p="sayP" aria-label="Job description"></textarea>
+<div class="grid" id="job">
+<label><span data-i="room">जगह</span><select class="in" id="j_room"></select></label>
+<label><span data-i="tile">टाइल</span><select class="in" id="j_tile"></select></label>
+<label><span data-i="size">टाइल साइज़</span><input class="in" id="j_size" placeholder="2×4 ft" autocomplete="off"></label>
+<div class="lab"><label for="j_area" data-i="area">एरिया</label><div class="split"><input class="in" id="j_area" inputmode="decimal" autocomplete="off"><select class="in" id="j_unit" aria-label="Unit"><option value="sqft">sq ft</option><option value="gaj">gaj</option><option value="sqm">sq m</option></select></div></div>
+<label><span data-i="city">शहर</span><input class="in" id="j_city" autocomplete="off"></label>
+<label><span data-i="days">कितने दिन</span><input class="in" id="j_days" inputmode="numeric" autocomplete="off"></label>
+<div class="lab wide"><span data-i="hard">मुश्किल क्या थी (दो तक)</span><div class="chips" id="hardC"></div></div></div>
+<div class="voice"><b data-i="vt">अपनी आवाज़ रील में डालें (ज़रूरी नहीं)</b><div class="row"><button class="btn" id="rec" type="button" style="background:var(--bg)"><span id="recT">रिकॉर्ड करें</span></button><label class="btn" for="vfile" style="background:var(--bg);cursor:pointer" data-i="vfile">वॉइस नोट चुनें</label><input id="vfile" type="file" accept="audio/*,.opus,.ogg,.m4a" style="position:absolute;opacity:0;width:1px;height:1px"><button class="btn" id="vdel" type="button" hidden data-i="vdel">हटाएं</button></div><p class="note" id="vN" role="status" data-i="vn">WhatsApp का वॉइस नोट भी चलेगा। आवाज़ के नीचे गाना धीमा हो जाता है।</p></div></section>
+<section id="s3"><h2 data-i="t3">आपका कार्ड</h2><p data-i="p3">रील के आख़िर में यही दिखेगा। एक बार लिखिए, अगली बार याद रहेगा।</p><div class="grid"><label><span data-i="name">नाम</span><input class="in" id="m_name" autocomplete="name"></label><label><span data-i="phone">फ़ोन नंबर</span><input class="in" id="m_phone" type="tel" autocomplete="tel"></label><label><span data-i="firm">फ़र्म का नाम (हो तो)</span><input class="in" id="m_firm" autocomplete="organization"></label><label><span data-i="mcity">शहर</span><input class="in" id="m_city" autocomplete="off"></label></div></section>
+<section id="s4"><h2 data-i="t4">रील का अंदाज़</h2><div class="lab"><span data-i="olang">रील की भाषा</span><div class="chips" id="o_lang"></div></div><div class="lab"><span data-i="ohook">पहली लाइन</span><div class="chips" id="o_hook"></div><input class="in" id="hook" maxlength="60" data-p="hookP" aria-label="Custom first line" autocomplete="off"></div><div class="lab"><span data-i="otheme">रंग</span><div class="chips" id="o_theme"></div></div><div class="lab"><span data-i="omusic">गाना</span><div class="chips" id="o_music"></div></div></section>
+<style>
+.make{background:var(--blue);color:#fff;padding:26px 24px;gap:14px!important}
+.make .btn.hot{font-size:21px;min-height:60px}.make .note{color:#dbe3ff}
+.prog{height:26px;background:var(--deep)}.prog i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--hot) 0 28px,var(--blue) 28px 31px)}
+#done{display:grid;gap:16px}#done video{width:min(100%,300px);aspect-ratio:9/16;background:#000}
+#cap{color:var(--ink);min-height:240px}
+.make .chips button{background:var(--deep);color:#fff}.make .chips [aria-pressed=true]{background:#fff;color:var(--hotink)}
+</style>
+<section class="make" id="s5"><h2 data-i="t5">रील बनाइए</h2><p id="makeN" data-i="p5">15 से 20 सेकंड की वीडियो बनेगी। बनते समय यह पेज खुला रखिए।</p><div class="row"><button class="btn hot" id="make" type="button" data-i="make">रील बनाएं</button><button class="btn" id="stop" type="button" hidden style="background:var(--deep);color:#fff" data-i="stop">रोकें</button></div><div class="prog" id="prog" hidden><i></i></div><p id="makeS" role="status"></p>
+<div id="done" hidden><video id="vid" controls playsinline></video><div class="row"><button class="btn hot" id="share" type="button"></button></div><p class="note" id="shareN" role="status"></p><h3 style="font-size:26px" data-i="capT">कैप्शन</h3><div class="chips" id="capL"></div><textarea id="cap" aria-label="Caption"></textarea><div class="row"><button class="btn" id="copy" type="button" style="color:var(--ink)" data-i="copy">कैप्शन कॉपी करें</button></div></div></section>
+<section id="s6" hidden><h2 data-i="t6">फ़ील्ड टेस्ट में जोड़ें</h2><p data-i="p6">पाँच सवाल, सब ज़रूरी नहीं। कारीगर की हाँ के बिना कुछ सेव नहीं होता, और फ़ोन नंबर कभी सेव नहीं होता।</p><div class="grid"><label><span data-i="lProduct">कौन सा एडहेसिव लगाया</span><input class="in" id="l_product" list="prods" autocomplete="off"><datalist id="prods"><option>K-50<option>K-60<option>K-80<option>K-90<option>KamdhenuX<option>Roff<option>MYK Laticrete<option>Ardex Endura<option>Weber<option>UltraTech<option>सीमेंट</datalist></label><label><span data-i="lSurface">टाइल किस पर लगी</span><select class="in" id="l_surface"></select></label><label><span data-i="lWater">एक बोरी में पानी (लीटर)</span><input class="in" id="l_water" inputmode="decimal" autocomplete="off"></label><label><span data-i="lTime">लगाने का समय</span><select class="in" id="l_time"></select></label><label class="wide"><span data-i="lProblem">कोई दिक्कत आई</span><input class="in" id="l_problem" autocomplete="off"></label></div><label class="tick"><input type="checkbox" id="l_ok"><span data-i="lOk">कारीगर को बताया कि क्या सेव होगा, और उसने हाँ कहा</span></label><div class="row"><button class="btn blue" id="l_save" type="button" data-i="lSave">लॉग में सेव करें</button><span class="note" id="l_n" role="status"></span></div></section>
+</div>
+</main>
+<style>
+#fieldV{max-width:1240px;margin:0 auto;padding:30px 20px 70px;display:grid;gap:26px}
+#fieldV h1{font-size:clamp(34px,5vw,52px)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+.nums div{background:var(--tile);padding:14px 16px;font-weight:600;font-size:15px}.nums b{display:block;font:700 46px/1.05 Khand,sans-serif}
+.goal{background:var(--blue);color:#fff;padding:20px;display:grid;gap:12px}.goal .t{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.goal .t i{height:52px;background:var(--deep)}.goal .t i.y{background:var(--hot)}
+#rows{display:grid;gap:8px}
+.rec1{background:var(--tile);padding:16px;display:grid;gap:12px}.rec1 h3{font-size:25px}
+.rec1 .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw - 24px);max-height:96dvh}dialog::backdrop{background:rgba(5,8,30,.8)}
+dialog form{padding:16px;display:grid;gap:12px}#bcv{display:block;max-width:100%;max-height:62dvh;margin:0 auto;touch-action:manipulation;cursor:crosshair}
+</style>
+<main id="fieldV" hidden><h1 data-i="fT">फ़ील्ड टेस्ट</h1><p class="note" id="fWhere" style="max-width:44em"></p><div class="nums" id="nums"></div><div class="goal"><h3 id="goalT" style="font-size:27px"></h3><div class="t" id="goalB"></div><p data-i="goalN">लक्ष्य: 5 में से 3 कारीगर बिना याद दिलाए पोस्ट करें। कम हों तो वजह लिखिए, वह भी नतीजा है।</p></div><div class="row"><button class="btn blue" id="fAdd" type="button" data-i="fAdd">हाथ से एंट्री जोड़ें</button><button class="btn" id="fCsv" type="button" data-i="fCsv">CSV डाउनलोड</button><button class="btn" id="fCopy" type="button" data-i="fCopy">नतीजे कॉपी करें</button><span class="note" id="fN" role="status"></span></div><div id="rows"></div></main>
+<dialog id="blur"><form method="dialog"><h3 style="font-size:26px" data-i="bT">जो छुपाना है, उस पर दबाइए</h3><canvas id="bcv"></canvas><label class="lab"><span data-i="bS">घेरे का साइज़</span><input type="range" id="bsize" min="3" max="28" value="9" style="width:100%;accent-color:var(--blue);height:44px"></label><div class="row"><button class="btn" type="button" id="bundo" data-i="undo">वापस लें</button><button class="btn blue" value="ok" data-i="ok">हो गया</button></div></form></dialog>
+<noscript>JavaScript चालू कीजिए। / Please turn on JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
